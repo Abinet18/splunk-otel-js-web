@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Optional features
+
+**`@splunk/otel-web`**
+
+#### Extend the base page across early route changes. [DEMRUM-7080](https://splunk.atlassian.net/browse/DEMRUM-7080)
+
+Set `navigationMetrics.extendBasePageOnRouteChange` to `true` to treat route changes before the initial document's
+`loadEventEnd` as part of the base page load. These route changes do not create Route Change spans or replace the active
+navigation. Route changes at or after `loadEventEnd` are reported as usual. The option defaults to `false`.
+
 ### Automatically enabled improvements
 
 **`@splunk/otel-web`**

@@ -156,6 +156,11 @@ export type NavigationMetricsUrlOverride = NavigationMetricsOptionsBase & {
 
 export type NavigationMetricsOptions = NavigationMetricsOptionsBase & {
 	/**
+	 * Treat route changes before the initial document's `loadEventEnd` as part of the base page load.
+	 * Route changes after `loadEventEnd` continue to be reported normally. @default false
+	 */
+	extendBasePageOnRouteChange?: boolean
+	/**
 	 * Ordered per-URL overrides. The first matching override wins.
 	 *
 	 * For blockingElement: re-resolving on SPA route changes requires `instrumentations.interactions`
@@ -305,6 +310,7 @@ export interface SplunkOtelWebConfig {
 	 * navigationMetrics: {
 	 *   blockingSelectors: ['.loading-spinner'],
 	 *   clearLoadingResourcesOnNewPage: true,
+	 *   extendBasePageOnRouteChange: true,
 	 *   ignoreUrls: [/analytics\.example\.com/],
 	 *   maxPageLoadTimeoutForManualApi: 180000,
 	 *   maxPageLoadWaitTime: 180000,

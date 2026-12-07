@@ -59,6 +59,7 @@ import {
 const NAVIGATION_METRICS_MANAGER_CONFIG_DEFAULTS = {
 	blockingSelectors: [] as string[],
 	clearLoadingResourcesOnNewPage: true,
+	extendBasePageOnRouteChange: false,
 	ignoreUrls: [] as (string | RegExp)[],
 	maxFetchResponseBodyWaitTime: 180_000,
 	maxPageLoadTimeoutForManualApi: 180_000,
@@ -92,6 +93,7 @@ export function ensurePageLoadMetricsAtLeastDocumentLoadTime(
 type NavigationMetricsManagerConfigValues = {
 	blockingSelectors?: string[]
 	clearLoadingResourcesOnNewPage?: boolean
+	extendBasePageOnRouteChange?: boolean
 	ignoreUrls?: (string | RegExp)[]
 	maxFetchResponseBodyWaitTime?: number
 	maxPageLoadTimeoutForManualApi?: number
@@ -430,6 +432,20 @@ export class NavigationMetricsManager {
 				JSON.stringify(longestLoadedResource),
 			)
 		}
+	}
+
+	shouldAbsorbRouteChangeDuringDocumentLoad(startTime: number): boolean {
+		if (!this.config.extendBasePageOnRouteChange) {
+			return false
+		}
+
+		const navigationEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+		if (!navigationEntry || !Number.isFinite(navigationEntry.loadEventEnd)) {
+			return false
+		}
+
+		const routeStartTime = startTime >= performance.timeOrigin ? startTime - performance.timeOrigin : startTime
+		return navigationEntry.loadEventEnd === 0 || routeStartTime < navigationEntry.loadEventEnd
 	}
 
 	private get activeConfig(): ResolvedNavigationMetricsManagerConfig {
@@ -816,6 +832,8 @@ export class NavigationMetricsManager {
 			blockingSelectors: [...(config.blockingSelectors ?? defaultConfig.blockingSelectors)],
 			clearLoadingResourcesOnNewPage:
 				config.clearLoadingResourcesOnNewPage ?? defaultConfig.clearLoadingResourcesOnNewPage,
+			extendBasePageOnRouteChange:
+				config.extendBasePageOnRouteChange ?? defaultConfig.extendBasePageOnRouteChange,
 			ignoreUrls: this.getResolvedIgnoreUrls(
 				config.ignoreUrls ?? defaultConfig.ignoreUrls,
 				beaconEndpointIgnoreUrls,

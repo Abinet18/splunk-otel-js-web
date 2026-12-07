@@ -1047,6 +1047,25 @@ describe('test route change', () => {
 		history.pushState({}, 'title', '/')
 	})
 
+	it('absorbs route changes before document load ends when configured', () => {
+		const getEntriesByType = vi
+			.spyOn(performance, 'getEntriesByType')
+			.mockReturnValue([{ loadEventEnd: performance.now() + 1000 } as PerformanceNavigationTiming])
+		deinit()
+		initWithDefaultConfig(capturer, {
+			navigationMetrics: { extendBasePageOnRouteChange: true },
+		})
+
+		try {
+			capturer.clear()
+			history.pushState({}, 'title', '/absorbedDuringDocumentLoad')
+			expect(capturer.spans.some((span) => span.name === 'routeChange')).toBe(false)
+		} finally {
+			history.pushState({}, 'title', '/')
+			getEntriesByType.mockRestore()
+		}
+	})
+
 	it('reports hidden ranges on routeChange spans', async () => {
 		const visibilityState = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
 		const oldUrl = location.href

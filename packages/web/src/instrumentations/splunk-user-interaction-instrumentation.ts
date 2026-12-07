@@ -199,6 +199,10 @@ export class SplunkUserInteractionInstrumentation extends UserInteractionInstrum
 			return
 		}
 
+		if (this.navigationMetricsManager?.shouldAbsorbRouteChangeDuringDocumentLoad(navigationStartTime)) {
+			return
+		}
+
 		const relativeNavigationStartTime =
 			navigationStartTime >= performance.timeOrigin
 				? navigationStartTime - performance.timeOrigin

@@ -90,6 +90,39 @@ function createPageLoadMetricsResult(result: Pick<PageLoadMetricsResult, 'pct' |
 }
 
 describe('NavigationMetricsManager', () => {
+	it('absorbs only route changes before the initial document load event when configured', () => {
+		const loadEventEnd = 1000
+		const getEntriesByType = vi
+			.spyOn(performance, 'getEntriesByType')
+			.mockReturnValue([{ loadEventEnd } as PerformanceNavigationTiming])
+		const manager = new NavigationMetricsManager({ extendBasePageOnRouteChange: true })
+		const timeOrigin = performance.timeOrigin
+
+		try {
+			expect(manager.shouldAbsorbRouteChangeDuringDocumentLoad(timeOrigin + loadEventEnd - 1)).toBe(true)
+			expect(manager.shouldAbsorbRouteChangeDuringDocumentLoad(timeOrigin + loadEventEnd)).toBe(false)
+			expect(manager.shouldAbsorbRouteChangeDuringDocumentLoad(timeOrigin + loadEventEnd + 1)).toBe(false)
+
+			getEntriesByType.mockReturnValue([{ loadEventEnd: 0 } as PerformanceNavigationTiming])
+			expect(manager.shouldAbsorbRouteChangeDuringDocumentLoad(timeOrigin + 10_000)).toBe(true)
+		} finally {
+			getEntriesByType.mockRestore()
+		}
+	})
+
+	it('does not absorb route changes by default or without a navigation timing entry', () => {
+		const getEntriesByType = vi.spyOn(performance, 'getEntriesByType').mockReturnValue([])
+		const defaultManager = new NavigationMetricsManager()
+		const configuredManager = new NavigationMetricsManager({ extendBasePageOnRouteChange: true })
+
+		try {
+			expect(defaultManager.shouldAbsorbRouteChangeDuringDocumentLoad(performance.now())).toBe(false)
+			expect(configuredManager.shouldAbsorbRouteChangeDuringDocumentLoad(performance.now())).toBe(false)
+		} finally {
+			getEntriesByType.mockRestore()
+		}
+	})
+
 	it('marks a delayed cached-media resource span PCT relevant using its Resource Timing start', async () => {
 		const imageUrl = `${HTTP_TEST_SERVER_URL}/test-image.png?delay=0&resource=cached-pct-relevance`
 		const image = new Image()
